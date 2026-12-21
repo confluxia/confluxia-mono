@@ -1,0 +1,132 @@
+name: colfluxia
+
+x-backend: &backend
+  build: ../apps/backend
+  image: confluxia-backend:local
+  env_file: ../apps/backend/.env
+  restart: unless-stopped
+
+services:
+  subtensor:
+    image: ghcr.io/raofoundation/subtensor:testnet
+    restart: unless-stopped
+    command:
+      - --chain=/home/subtensor/chainspecs/raw_spec_testfinney.json
+      - --base-path=/data
+      - --sync=warp
+      # Testnet block 5440994 has no finality proof, so downloading old history can never finish and
+      # the node keeps banning its peers. This only takes effect when the database is first created.
+      - --history-backfill=skip
+      - --state-pruning=256
+      - --blocks-pruning=256
+      - --rpc-external
+      - --rpc-methods=safe
+      - --no-telemetry
+      - --no-prometheus
+    volumes:
+      - testnet:/data
+    ports:
+      - "127.0.0.1:9944:9944"
+      - "213.199.59.182:30333:30333"
+    networks: [chain]
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: colfluxia
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "colfluxia"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+  api:
+    <<: *backend
+    command: ["uvicorn", "confluxia.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--root-path", "/api"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_BITTENSOR_CHAIN_ID: ${CHAIN_ID:-945}
+        VITE_BITTENSOR_NETUID: ${NETUID:-727}
+    image: confluxia-web:local
+    restart: unless-stopped
+    networks: [default, chain]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /var/www/confluxia-acme:/var/www/acme:ro
+      - /etc/letsencrypt/live/app.confluxia.io:/etc/letsencrypt/live/app.confluxia.io:ro
+      - /etc/letsencrypt/archive/app.confluxia.io:/etc/letsencrypt/archive/app.confluxia.io:ro
+    ports:
+      - "127.0.0.1:80:80"
+      - "213.199.59.182:80:8081"
+      - "213.199.59.182:443:443"
+    depends_on:
+      api:
+        condition: service_healthy
+      subtensor:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  indexer:
+    <<: *backend
+    command: ["python", "-m", "confluxia.indexer"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nginx:
+        condition: service_healthy
+
+  # Off unless COMPOSE_PROFILES in .env names it. Its key comes from apps/relayer/.env and is never built into the image.
+  relayer:
+    build: ../apps/relayer
+    image: confluxia-relayer:local
+    profiles: [relayer]
+    env_file:
+      - path: ../apps/relayer/.env
+        required: false
+    restart: unless-stopped
+
+  relay-freezer:
+    <<: *backend
+    profiles: [relay-freezer]
+    command: ["python", "-m", "confluxia.freezer"]
+    secrets: [relay_freezer]
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+secrets:
+  relay_freezer:
+    file: /etc/colfluxia/relay-freezer
+  db_password:
+    file: /etc/colfluxia/postgres-password
+networks:
+  chain:
+volumes:
+  testnet:
+    external: true
+    name: colfluxia_testnet_v2
+  postgres:
+    external: true
+    name: colfluxia_postgres

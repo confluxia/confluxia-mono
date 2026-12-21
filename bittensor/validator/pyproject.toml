@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "confluxia-validator"
+version = "0.1.0"
+description = "Confluxia validator for Bittensor"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["bittensor==11.3.11"]
+
+[project.scripts]
+confluxia-validator = "confluxia_validator.__main__:main"
+
+[tool.setuptools]
+packages = ["confluxia_validator"]

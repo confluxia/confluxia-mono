@@ -1,0 +1,4 @@
+# Run `docker compose` from here; the services are defined in infrastructure/compose.yaml.
+name: colfluxia
+include:
+  - infrastructure/compose.yaml

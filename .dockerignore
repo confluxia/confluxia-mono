@@ -1,0 +1,13 @@
+# Used by the web image, the only one built from the repository root: send just what it needs.
+*
+!package.json
+!yarn.lock
+!.yarnrc.yml
+!.yarn/releases
+!.yarn/patches
+!apps/frontend
+!contracts/package.json
+apps/frontend/.env*
+apps/frontend/node_modules
+apps/frontend/dist
+apps/frontend/public/prover

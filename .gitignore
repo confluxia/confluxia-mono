@@ -1,0 +1,18 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and build output
+node_modules/
+/.yarn/*
+!/.yarn/patches/
+!/.yarn/releases/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Temporary link for the container started before the move; delete after it is recreated.
+/nginx.conf
