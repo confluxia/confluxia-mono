@@ -64,6 +64,8 @@ services:
       args:
         VITE_BITTENSOR_CHAIN_ID: ${CHAIN_ID:-945}
         VITE_BITTENSOR_NETUID: ${NETUID:-727}
+        VITE_CONFLUXIA_API_URL: ${PUBLIC_API_URL:-}
+        VITE_BITTENSOR_TESTNET_RPC_URL: ${PUBLIC_RPC_URL:-/rpc}
     image: confluxia-web:local
     restart: unless-stopped
     networks: [default, chain]
@@ -91,7 +93,10 @@ services:
 
   # The static landing page. The main nginx proxies confluxia.io to it.
   landing:
-    build: ../apps/landing
+    build:
+      context: ../apps/landing
+      args:
+        VITE_APP_URL: ${PUBLIC_APP_URL:-https://app.confluxia.io}
     image: confluxia-landing:local
     restart: unless-stopped
 
