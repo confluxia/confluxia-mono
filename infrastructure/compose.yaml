@@ -87,6 +87,12 @@ services:
       timeout: 5s
       retries: 5
 
+  # The static landing page. The main nginx proxies confluxia.io to it.
+  landing:
+    build: ../apps/landing
+    image: confluxia-landing:local
+    restart: unless-stopped
+
   indexer:
     <<: *backend
     command: ["python", "-m", "confluxia.indexer"]

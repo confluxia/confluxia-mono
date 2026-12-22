@@ -4,6 +4,7 @@ Umbrella repository. Each project below is its own repository, included as a Git
 
 | Folder | Repository |
 |---|---|
+| `apps/landing` | confluxia-landing (https://confluxia.io) |
 | `apps/frontend` | confluxia-frontend |
 | `apps/backend` | confluxia-backend |
 | `apps/relayer` | confluxia-relayer |

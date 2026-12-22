@@ -16,3 +16,6 @@
 [submodule "contracts"]
 	path = contracts
 	url = git@github.com:confluxia/confluxia-contracts.git
+[submodule "apps/landing"]
+	path = apps/landing
+	url = git@github.com:confluxia/confluxia-landing.git
