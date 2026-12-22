@@ -72,6 +72,8 @@ services:
       - /var/www/confluxia-acme:/var/www/acme:ro
       - /etc/letsencrypt/live/app.confluxia.io:/etc/letsencrypt/live/app.confluxia.io:ro
       - /etc/letsencrypt/archive/app.confluxia.io:/etc/letsencrypt/archive/app.confluxia.io:ro
+      - /etc/letsencrypt/live/confluxia.io:/etc/letsencrypt/live/confluxia.io:ro
+      - /etc/letsencrypt/archive/confluxia.io:/etc/letsencrypt/archive/confluxia.io:ro
     ports:
       - "127.0.0.1:80:80"
       - "213.199.59.182:80:8081"
