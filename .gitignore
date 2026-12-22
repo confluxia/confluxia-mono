@@ -7,9 +7,6 @@
 
 # Dependencies and build output
 node_modules/
-/.yarn/*
-!/.yarn/patches/
-!/.yarn/releases/
 .venv/
 __pycache__/
 .pytest_cache/

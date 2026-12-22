@@ -60,8 +60,7 @@ services:
 
   nginx:
     build:
-      context: ..
-      dockerfile: apps/frontend/Dockerfile
+      context: ../apps/frontend
       args:
         VITE_BITTENSOR_CHAIN_ID: ${CHAIN_ID:-945}
         VITE_BITTENSOR_NETUID: ${NETUID:-727}

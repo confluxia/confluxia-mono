@@ -1,9 +1,0 @@
-.venv/
-__pycache__/
-*.egg-info/
-dist/
-build/
-*.txt
-!requirements.txt
-*.note
-.env

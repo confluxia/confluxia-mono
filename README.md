@@ -1,37 +1,26 @@
-# confluxia-mono
+# confluxia
 
-| Folder | Contents |
+Umbrella repository. Each project below is its own repository, included as a Git submodule.
+
+| Folder | Repository |
 |---|---|
-| `apps/frontend` | Web app (React, Vite) |
-| `apps/backend` | API, indexer and freezer (FastAPI, PostgreSQL) |
-| `apps/relayer` | Withdrawal relayer |
-| `bittensor/miner` | Miner CLI |
-| `bittensor/validator` | Validator |
-| `contracts` | Solidity contracts (Hardhat) |
-| `packages/` | Shared JavaScript packages (`shared`, `sdk`, `types`), empty for now |
-| `infrastructure/` | Docker Compose services and nginx config |
-| `scripts/` | Repository-wide scripts |
-| `docs/` | Design and testnet notes |
+| `apps/frontend` | confluxia-frontend |
+| `apps/backend` | confluxia-backend |
+| `apps/relayer` | confluxia-relayer |
+| `bittensor/miner` | confluxia-miner |
+| `bittensor/validator` | confluxia-validator |
+| `contracts` | confluxia-contracts |
 
-## JavaScript
-
-The frontend and contracts are one Yarn workspace with a single lockfile. Use Yarn 4 (`corepack enable`).
+`infrastructure/` (Docker Compose and nginx), `docs/` and the root `compose.yaml` live here.
 
 ```sh
-yarn install
-yarn dev               # web app
-yarn build             # build every workspace
-yarn typecheck
-yarn test:contracts
+git clone --recurse-submodules git@github.com:confluxia/confluxia-mono.git
+git submodule update --init --recursive   # after a pull
 ```
 
-## Python
+Commit inside a project first and push it, then commit the updated pointer here.
 
-Each Python project keeps its own environment. See its README.
-
-## Services
-
-Copy `.env.example` to `.env`, and do the same in `apps/backend` (and `apps/relayer` if you run it). Then, from the root:
+Copy `.env.example` to `.env`, and do the same in `apps/backend` (and `apps/relayer` if you run it). Then, from this folder:
 
 ```sh
 docker compose up -d --build

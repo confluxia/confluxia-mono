@@ -1,0 +1,18 @@
+[submodule "apps/frontend"]
+	path = apps/frontend
+	url = git@github.com:confluxia/confluxia-frontend.git
+[submodule "apps/backend"]
+	path = apps/backend
+	url = git@github.com:confluxia/confluxia-backend.git
+[submodule "apps/relayer"]
+	path = apps/relayer
+	url = git@github.com:confluxia/confluxia-relayer.git
+[submodule "bittensor/miner"]
+	path = bittensor/miner
+	url = git@github.com:confluxia/confluxia-miner.git
+[submodule "bittensor/validator"]
+	path = bittensor/validator
+	url = git@github.com:confluxia/confluxia-validator.git
+[submodule "contracts"]
+	path = contracts
+	url = git@github.com:confluxia/confluxia-contracts.git

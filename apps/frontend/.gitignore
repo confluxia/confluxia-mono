@@ -1,9 +1,0 @@
-node_modules/
-dist/
-/.yarn/*
-!/.yarn/patches/
-!/.yarn/releases/
-public/prover/
-.env.local
-*.tsbuildinfo
-.env
