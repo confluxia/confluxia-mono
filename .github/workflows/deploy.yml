@@ -1,0 +1,47 @@
+name: Deploy
+# Runs when someone pushes to main, when a project reports a new commit, or by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  repository_dispatch:
+    types: [project-updated]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # A project's CI sends its path and commit. Move the submodule pointer to it, then deploy.
+      - name: Point the submodule at the new commit
+        if: github.event_name == 'repository_dispatch'
+        env:
+          PROJECT: ${{ github.event.client_payload.path }}
+          SHA: ${{ github.event.client_payload.sha }}
+        run: |
+          case "$PROJECT" in apps/frontend|apps/backend|apps/landing) ;; *) echo "Unknown project: $PROJECT"; exit 1 ;; esac
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Bad commit: $SHA"; exit 1; }
+          git update-index --cacheinfo "160000,$SHA,$PROJECT"
+          git -c user.name=confluxia -c user.email=advancemars64@gmail.com commit -m "Update $PROJECT to ${SHA::7}"
+          git push
+
+      - name: Deploy over SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$HOST" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::warning::The DEPLOY_* secrets are not set, so nothing was deployed. See docs/ci-cd.md."; exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy; chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The server key can only run infrastructure/deploy.sh, whatever is sent here.
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "root@$HOST" deploy
