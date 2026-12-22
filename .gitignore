@@ -13,6 +13,3 @@ node_modules/
 .venv/
 __pycache__/
 .pytest_cache/
-
-# Temporary link for the container started before the move; delete after it is recreated.
-/nginx.conf

@@ -19,7 +19,7 @@ type Miner = {
 type Epoch = {
   epoch_block: number; epoch_number: number; in_progress: boolean; partial: boolean; start_block: number
   end_time: string | null; protocol_fees_wei: string | null
-  alpha_price_wei: string | null; alpha_price_block: number | null
+  alpha_price_wei: string | null; alpha_price_block: number | null; alpha_price_blocks: number
   miner_share: number | null; miner_alpha_rao: string | null; deposit_wei: string; withdrawal_wei: string
   miners: Miner[]
 }
@@ -110,7 +110,8 @@ function EpochMiners({ report, hotkey }: { report: Report; hotkey: string }) {
         <td>{miner.evm_addresses.length ? miner.evm_addresses.map((a) => <div key={a}><AddressLink address={a as Address} /></div>) : '—'}</td>
         <td><strong>{tao(miner.deposit_wei)}</strong>{Object.entries(miner.deposit_pools)
           .map(([pool, amount]) => <small className="analytics-pool" key={pool}>{poolName(pool)}: {tao(amount)}</small>)}</td>
-        <td>{percent(miner.incentive)}</td><td>{tao(epoch.alpha_price_wei)}</td><td>{epoch.alpha_price_block ?? '—'}</td>
+        <td>{percent(miner.incentive)}</td><td>{tao(epoch.alpha_price_wei)}</td><td>{epoch.alpha_price_block ?? '—'}
+          {epoch.alpha_price_blocks > 0 && <small className="analytics-pool">average of {epoch.alpha_price_blocks} blocks</small>}</td>
         <td>{percent(epoch.miner_share)}</td><td>{alphaText(miner.alpha_rao)}</td>
       </tr>)}</tbody>
     </table></div>
@@ -126,12 +127,12 @@ function download(report: Report) {
     'alpha_value_wei'] as const
   const lines = report.epochs.flatMap((epoch) => epoch.miners.map((miner) => [
     epoch.epoch_number, epoch.start_block, epoch.epoch_block, epoch.end_time ?? '', epoch.in_progress,
-    epoch.alpha_price_wei ?? '', epoch.alpha_price_block ?? '', epoch.miner_share ?? '',
+    epoch.alpha_price_wei ?? '', epoch.alpha_price_block ?? '', epoch.alpha_price_blocks, epoch.miner_share ?? '',
     epoch.miner_alpha_rao ?? '', miner.coldkey ?? '', miner.evm_addresses.join(' '),
     ...pools.map((pool) => miner.deposit_pools[pool] ?? '0'), ...columns.map((c) => miner[c] ?? ''),
   ].join(',')))
   const url = URL.createObjectURL(new Blob(
-    [['epoch', 'start_block', 'end_block', 'end_time', 'in_progress', 'alpha_price_wei', 'alpha_price_block', 'miner_share',
+    [['epoch', 'start_block', 'end_block', 'end_time', 'in_progress', 'alpha_price_wei', 'alpha_price_block', 'alpha_price_blocks', 'miner_share',
       'miner_alpha_rao', 'coldkey',
       'evm_addresses', ...pools.map((pool) => 'deposit_wei ' + poolName(pool)), ...columns].join(',') + '\n' + lines.join('\n') + '\n'],
     { type: 'text/csv' }))
@@ -226,7 +227,8 @@ function Dashboard({ report, count, setCount }: { report: Report; count: number;
     <p className="index-note">A dash means the value was never recorded. Score and weight exist for epochs whose weights
       were requested. Weight is what our formula assigns. Incentive and alpha are what the chain reported after the epoch
       closed, which reflects weights committed earlier, so the two do not line up epoch for epoch. Alpha price is the
-      one the epoch was scored with. A coldkey of an epoch without recorded chain results is today’s.</p>
+      average over the epoch’s blocks, and Price block is the last of them. Epochs scored before averaging show the price
+      at one block. A coldkey of an epoch without recorded chain results is today’s.</p>
   </>
 }
 

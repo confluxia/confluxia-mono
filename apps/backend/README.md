@@ -203,6 +203,8 @@ Public relayers use `relay_poll` with a linked operator wallet. Private relayers
 
 The analytics report lists volume, scores, payouts, weights and alpha per miner and epoch. Chain incentive and alpha are recorded by the indexer from the time it runs this version. A null value was never recorded.
 
+The indexer stores the alpha price of every block. An epoch's alpha price is the average over its blocks. It values staked alpha and the miner emission in the epoch's reward inputs. After a restart the indexer can fill in the last 250 blocks only, because the node keeps no older state. An epoch with missing blocks averages the ones that were stored.
+
 Request a challenge with the `evm_address` of a relayer manager admin (`DEFAULT_ADMIN_ROLE`) and the intended change. Sign the returned message with that wallet using `personal_sign`. Submit the matching change with `challenge_id` and `evm_signature`. The challenge binds the validator hotkey and action, reward percentage, switch state or mode and private address.
 
 - Validator changes update the database allowlist immediately. Environment-configured hotkeys stay authorized until the environment changes.
