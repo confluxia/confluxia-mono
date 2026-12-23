@@ -1,52 +1,53 @@
 # Confluxia relayer miners
 
-Implementation notes for Bittensor EVM testnet 945, netuid 727. See the [activation checklist and known limitations](relay-testnet.md) for what is implemented and how to verify it.
+Design notes for relaying on Bittensor EVM testnet 945, netuid 727. See the [operating guide](relay-testnet.md) for activation and recovery, and the [relayer](../apps/relayer/README.md) for running one.
 
 ## Invariants
 
-- The user chooses the recipient locally. The browser or CLI creates the proof. Only the proof and public inputs leave the device. Never request the note, secret, nullifier preimage or signing key.
-- The V3 pool verifies root, nullifier hash, recipient, relayer, fee and refund. It pays the proof's relayer address, regardless of transaction sender. A different sender can broadcast the same proof. A successful transaction with different inputs does not by itself establish miner misconduct.
-- A public staking contract must not publish the private hotkey to linked EVM wallet table. Keep the existing dual-signature binding private and use separate operator keys for relaying. Native stake positions reveal a delegation hotkey publicly. If the relayer's own hotkey is the delegation target, stake transfers may reveal the association. Decide on a custody design before enabling deposits.
-- Collateral gates job assignment through Confluxia. It cannot stop someone from calling a public V3 pool directly.
+- The user chooses the recipient locally. The browser or CLI creates the proof. Only the proof and public inputs leave the device. The backend never asks for the note, secret, nullifier preimage or a signing key.
+- A pool verifies root, nullifier hash, recipient, relayer, fee and refund. It pays the proof's relayer address, whoever sends the transaction. A different sender can broadcast the same proof. A successful transaction with different inputs does not by itself prove miner misconduct.
+- The link between a hotkey and its EVM wallets stays private in the backend. Relaying uses separate operator keys. Native stake positions reveal the delegation hotkey publicly. If a relayer's own hotkey were the delegation target, stake transfers could reveal the association, so all operators delegate to one shared hotkey.
+- Collateral gates job assignment through Confluxia. It cannot stop anyone from calling a pool directly.
 
 ## ConfluxiaRelayerManager
 
-Deploy separately for each network and immutable collateral netuid. Use the staking V2 precompile at 0x805 and alpha views at 0x808. Validate approval, transferStakeFrom, contract custody and return to the original operator on testnet with a round-trip test before accepting deposits. Credit actual received alpha in native base units, never the requested amount alone. Account explicitly for emissions and rounding. An external wallet balance check cannot enforce withdrawal locks.
+One manager per network, behind an upgrade proxy, with a collateral netuid fixed at deployment. It uses the staking precompile at `0x805` and the alpha views at `0x808`. It credits the alpha it actually received, in native base units, never the requested amount alone, and records emissions only through deposits, exits and `syncCustody()`. See the [contracts](../contracts/README.md#confluxiarelayermanager) for its rules.
 
-Each operator position tracks deposited alpha, pending exit alpha, unlock time and freeze status. An exit request immediately removes that amount from usable capacity. Reject exits that would undercollateralize assigned work. Enforce outstanding reservations on-chain or implement a full exit cooldown longer than the maximum job lifetime plus finality and dispute windows, and stop new assignments at exit request. Never allow release while frozen. A cancellation or re-request must not shorten the cooldown.
+Each operator position tracks its shares, pending exit, unlock time and freeze status. An exit request removes the whole position from usable capacity at once. The exit delay starts at seven days, longer than any job plus the dispute window. A position cannot leave while frozen, and a repeated request cannot shorten the delay.
 
-Use a separate limited freezer key with no withdrawal, confiscation, unfreeze or role-administration permissions. Emit evidence hashes and case IDs, never proofs or wallet mappings. Require independent multisig review to resolve cases. Make freeze submission idempotent and audit all transitions. Distinguish a backend pause from a finalized on-chain freeze. Define a review deadline, appeal and recovery policy before funding.
+A separate freezer key can freeze a position with unique evidence. It cannot withdraw, confiscate, unfreeze or administer roles, and the same account cannot be an admin. Events carry evidence hashes and case IDs, never proofs or wallet links. Only an admin can resolve a case. A backend pause is separate from an on-chain freeze.
 
 ## Assignment and settlement
 
-1. A registered miner authenticates with its subnet hotkey and proves control of an operator key via a domain-separated challenge. Check registration, key binding, stake, exit and freeze status at finalized blocks. Verify the subnet permits the required stake transfers.
-2. In public mode the backend picks an online relayer at random, weighted by staked alpha. In private mode it picks the one address that the admin set, without collateral. The [relayer](../apps/relayer/README.md) fetches the job. Atomically reserve a pool denomination under a database row lock for that operator. Return a short-lived assignment with chain, pool, fee, recipient, relayer payout address, deadline and job ID. Rate-limit reservations and expire abandoned ones.
-3. The client verifies the quote, generates a proof bound to those exact inputs and submits it to the backend. Verify against the configured pool/verifier and check the root and unspent nullifier. Reject duplicate active jobs per chain, pool and nullifier. Require the operator's signed acceptance of the canonical assignment digest including the proof hash. Keep proofs out of logs. Limit delivery to the assigned miner.
-4. The miner broadcasts and pays gas. Track submitted hashes as hints. Independently index finalized withdrawal events from the expected contract. Compare public inputs and validate the sender separately from the paid relayer. For native EVM calls check the authenticated EVM source. Do not credit duplicate broadcasts or successful transactions unrelated to the assignment.
-5. On timeout, recheck chain state before releasing capacity. A proof can remain valid after an off-chain job deadline. Never silently change the recipient, payout key or fee. A new quote with different public inputs requires a new proof.
-6. On conflicting evidence quarantine the job, pause new assignments and re-read canonical data. Never freeze on user reports, failed transactions, mismatched hashes, competing submissions or indexer lag alone. For an enforceable automatic freeze, define a specific verifiable violation such as two conflicting operator signatures for the same assignment nonce, with the original user-authorized intent. Require independent confirmation. If the off-chain assignment must be enforceable on-chain, add a manager entry point verifying the signed assignment and forwarding to V3. It cannot prohibit direct V3 calls.
+1. A registered miner authenticates with its hotkey and proves control of its operator key with one challenge that both sign. The backend checks registration, key binding, stake, exit and freeze status at finalized blocks.
+2. In public mode the backend picks an online relayer at random, weighted by staked alpha. In private mode it picks the one address that the admin set, without collateral. The relayer polls for the job. The backend reserves the pool denomination against that operator under a database row lock and returns a two-minute quote with the chain, pool, fee, recipient, relayer payout address, deadline and job ID. Quotes are rate-limited, and abandoned ones expire.
+3. The client checks the quote, generates a proof bound to exactly those inputs and submits it. The backend simulates the withdrawal against the pool, rejects a second active job for the same pool and nullifier, and keeps proofs out of logs. Only the assigned operator gets the calldata, after it signs the assignment digest, which includes the proof hash.
+4. The relayer broadcasts and pays the gas. The backend treats the submitted hash as a hint only. It credits the job when it indexes a finalized withdrawal event from the expected pool with the same public inputs, sent by the assigned operator. Duplicate broadcasts and unrelated transactions earn nothing.
+5. On timeout the backend checks the chain again before releasing capacity, because a proof stays valid after the off-chain deadline. The recipient, payout address and fee never change. A new quote with different inputs needs a new proof.
+6. On conflicting evidence the backend quarantines the job, pauses new assignments for the operator and re-reads the chain. User reports, failed transactions, mismatched hashes, competing submissions or indexer lag alone never cause a freeze. An automatic freeze needs two conflicting recipients signed by the operator for the same assignment, plus an independently re-read finalized receipt.
 
 ## Capacity
 
-Use integer units. Value only freely available SN727 alpha. Proposed conservative gross capacity is the minimum of spot value, moving-price value and executable sale quote after slippage, all converted to the same TAO unit. Fail closed on missing, stale or invalid quotes. Subtract active reserved pool denominations and reject negative remaining capacity. Revalue before assignment and again before acceptance. A price drop blocks additional work without penalizing existing jobs automatically.
+Capacity uses integers and values only the operator's usable SN727 alpha. It is the lowest of three values in TAO: at the spot price, at the moving price, and at the executable sale quote. It is zero if any of them is missing or zero, and the price of another subnet is never used. Reserved pool denominations are subtracted, and a job needs enough left. Capacity is checked at assignment and again at acceptance. A price drop blocks new work, but does not penalize jobs already assigned.
 
-At finalized testnet block 8667828, SN727 had one UID. Spot was 522963000000000 and the executable quote for 1 alpha was 522427 rao. The moving price was zero. Capacity stays zero until all three inputs are positive. Never substitute the price of another subnet.
+One TAO of usable collateral covers one 1 TAO relay, or up to ten concurrent 0.1 TAO relays. It never covers a 10 TAO relay. A reservation for 0.1 TAO leaves 0.9 TAO of capacity.
 
-One TAO of usable collateral supports a single 1 TAO relay or up to ten concurrent 0.1 TAO relays. It never authorizes a 10 TAO relay. A reservation for 0.1 leaves 0.9 TAO of capacity.
+## Pay and rewards
 
-## Accounting and weights
+A relayer earns in two ways:
 
-Track finalized jobs in a separate ledger from personal trading volume. Uniqueness keys include chain, pool, nullifier and job ID. Record protocol fees from ProtocolFeeAccrued separately from the Withdrawal event's relayer fee, pool denomination and actual gas cost when observable. Avoid attributing an intermediary's gas to a different operator. V3 distributes funds on-chain. A backend counter does not collect funds.
+- **Relay fee:** 5 basis points of the pool denomination, which the pool pays out of the withdrawal to the relayer address in the proof. The private relayer earns only this.
+- **Subnet reward:** public relays count toward the miner's score: 120% of their gas, scaled by min(1, stake value / 100 TAO). See [rewards](rewards.md).
 
-Scoring uses one epoch (Tempo blocks) at a time. Miners share all protocol fees collected in the epoch in proportion to their scores; the amounts below are scores, not payments. Traffic makers are owed the gas of their deposits and withdrawals in full, plus the protocol fee of their withdrawals times a rate that the admin sets from 100% to 200% (150% by default). Bigger pools pay bigger fees, so they earn more. Relayers are owed 120% of the gas of finalized relays, scaled by min(1, stake / 100 TAO). Unresolved and duplicate jobs are excluded. See [Rewards](../apps/backend/README.md#rewards). Payments above cost leave an incentive for wash traffic, limited only by the subnet's emission.
+The backend keeps finalized jobs in their own ledger, apart from trading volume, keyed by chain, pool, nullifier and job ID. It records the protocol fee from `ProtocolFeeAccrued` apart from the relay fee, the denomination and the gas. Funds move on chain. The backend only counts.
 
-The backend calculates weights once per epoch. A validator process fetches them, maps hotkeys to current UIDs on the configured reward subnet, and commits them through the SDK. It stops for that epoch on a network or epoch mismatch, stale state, invalid weights or a missing permit. Keep the validator signer separate from the public API and freezer. Weights influence emissions and do not transfer the collected fees.
+Validators fetch each finished epoch's inputs from the backend and calculate the weights themselves. Weights decide how the subnet's emission is paid. They do not move the collected fees, which go to the treasury.
 
-## Decisions before deployment
+## Settled design
 
-- Confirm whether miners supply existing SN727 alpha or deposit TAO for conversion, the delegation target, and who receives stake emissions.
-- Choose cooldown duration, assignment windows, dispute deadline, role addresses and freeze evidence policy.
-- Choose direct relayer fees, emissions only, or both. Confirm the fee cap, scoring period and handling of zero-fee jobs.
-- Confirm the reward subnet and validator authority. Testnet SN727 is a development target only.
+- Miners stake alpha they already hold on SN727, delegated to one shared hotkey. Stake emissions stay in the manager and raise the value of every share.
+- The exit delay starts at seven days. A quote lasts two minutes. The freezer is a separate key.
+- Relayers get both the relay fee and subnet rewards.
+- Testnet SN727 is a development target. The mainnet subnet and validator authority are still to be decided.
 
-References: [Alpha precompile](https://www.bittensor.com/docs/guides/evm/precompiles/alpha), [chain state](https://www.bittensor.com/docs/guides/evm/read-chain-state), [validator weights](https://preview.bittensor.com/docs/tx/set-weights), [V3 verifier inputs](../contracts/contracts/confluxia/Confluxia.sol), [fee payout](../contracts/contracts/confluxia/TAOConfluxia.sol).
+References: [Alpha precompile](https://www.bittensor.com/docs/guides/evm/precompiles/alpha), [chain state](https://www.bittensor.com/docs/guides/evm/read-chain-state), [validator weights](https://preview.bittensor.com/docs/tx/set-weights), [verifier inputs](../contracts/contracts/confluxia/Confluxia.sol), [fee payout](../contracts/contracts/confluxia/TAOConfluxia.sol).
