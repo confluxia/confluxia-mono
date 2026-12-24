@@ -6,13 +6,13 @@ This is the umbrella repository. Each project below is its own repository, inclu
 
 | Folder | Repository | What it is |
 |---|---|---|
-| [`apps/frontend`](apps/frontend/README.md) | confluxia-frontend | The web app |
-| [`apps/backend`](apps/backend/README.md) | confluxia-backend | API and chain indexer |
-| [`apps/relayer`](apps/relayer/README.md) | confluxia-relayer | Sends users' withdrawals for a fee |
-| [`apps/landing`](apps/landing/README.md) | confluxia-landing | The landing page at https://confluxia.io |
-| [`bittensor/miner`](bittensor/miner/README.md) | confluxia-miner | Miner CLI: link wallets, deposit, withdraw, stake |
-| [`bittensor/validator`](bittensor/validator/README.md) | confluxia-validator | Calculates and commits miner weights |
-| [`contracts`](contracts/README.md) | confluxia-contracts | Pools and the relayer manager |
+| [`apps/frontend`](https://github.com/confluxia/confluxia-frontend/blob/main/README.md) | confluxia-frontend | The web app |
+| [`apps/backend`](https://github.com/confluxia/confluxia-backend/blob/main/README.md) | confluxia-backend | API and chain indexer |
+| [`apps/relayer`](https://github.com/confluxia/confluxia-relayer/blob/main/README.md) | confluxia-relayer | Sends users' withdrawals for a fee |
+| [`apps/landing`](https://github.com/confluxia/confluxia-landing/blob/main/README.md) | confluxia-landing | The landing page at https://confluxia.io |
+| [`bittensor/miner`](https://github.com/confluxia/confluxia-miner/blob/main/README.md) | confluxia-miner | Miner CLI: link wallets, deposit, withdraw, stake |
+| [`bittensor/validator`](https://github.com/confluxia/confluxia-validator/blob/main/README.md) | confluxia-validator | Calculates and commits miner weights |
+| [`contracts`](https://github.com/confluxia/confluxia-contracts/blob/main/README.md) | confluxia-contracts | Pools and the relayer manager |
 
 [`infrastructure/`](infrastructure/README.md) (Docker Compose, nginx and the deploy script), `docs/` and the root `compose.yaml` live here.
 

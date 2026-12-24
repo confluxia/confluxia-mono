@@ -1,6 +1,6 @@
 # Miner rewards
 
-How a Confluxia miner is scored and paid. The formula lives in `scoring.py`, which the [backend](../apps/backend/confluxia/scoring.py) and the [validator](../bittensor/validator/confluxia_validator/scoring.py) carry as identical copies. The backend collects each epoch's inputs in [rewards.py](../apps/backend/confluxia/rewards.py) and [views.py](../apps/backend/confluxia/views.py).
+How a Confluxia miner is scored and paid. The formula lives in `scoring.py`, which the [backend](https://github.com/confluxia/confluxia-backend/blob/main/confluxia/scoring.py) and the [validator](https://github.com/confluxia/confluxia-validator/blob/main/confluxia_validator/scoring.py) carry as identical copies. The backend collects each epoch's inputs in [rewards.py](https://github.com/confluxia/confluxia-backend/blob/main/confluxia/rewards.py) and [views.py](https://github.com/confluxia/confluxia-backend/blob/main/confluxia/views.py).
 
 ## In short
 
@@ -70,7 +70,7 @@ The fee reward rate changes how the pool is split between gas and fees. It does 
 
 ## From weights to alpha
 
-1. **Calculation.** After an epoch ends, each validator fetches the epoch's inputs from `POST /api/v1/rewards/epoch`, calculates the weights itself and commits them on chain. See the [validator](../bittensor/validator/README.md).
+1. **Calculation.** After an epoch ends, each validator fetches the epoch's inputs from `POST /api/v1/rewards/epoch`, calculates the weights itself and commits them on chain. See the [validator](https://github.com/confluxia/confluxia-validator/blob/main/README.md).
 2. **Commit-reveal.** SN727 has commit-reveal on. Weights count only once the chain reveals them, which takes one more epoch.
 3. **Payment.** At each epoch, Bittensor combines the weights of all validators, by their stake, and pays the miners' share of the emission in alpha to the miners' hotkeys.
 

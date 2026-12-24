@@ -1,6 +1,6 @@
 # Confluxia relayer miners
 
-Design notes for relaying on Bittensor EVM testnet 945, netuid 727. See the [operating guide](relay-testnet.md) for activation and recovery, and the [relayer](../apps/relayer/README.md) for running one.
+Design notes for relaying on Bittensor EVM testnet 945, netuid 727. See the [operating guide](relay-testnet.md) for activation and recovery, and the [relayer](https://github.com/confluxia/confluxia-relayer/blob/main/README.md) for running one.
 
 ## Invariants
 
@@ -11,7 +11,7 @@ Design notes for relaying on Bittensor EVM testnet 945, netuid 727. See the [ope
 
 ## ConfluxiaRelayerManager
 
-One manager per network, behind an upgrade proxy, with a collateral netuid fixed at deployment. It uses the staking precompile at `0x805` and the alpha views at `0x808`. It credits the alpha it actually received, in native base units, never the requested amount alone, and records emissions only through deposits, exits and `syncCustody()`. See the [contracts](../contracts/README.md#confluxiarelayermanager) for its rules.
+One manager per network, behind an upgrade proxy, with a collateral netuid fixed at deployment. It uses the staking precompile at `0x805` and the alpha views at `0x808`. It credits the alpha it actually received, in native base units, never the requested amount alone, and records emissions only through deposits, exits and `syncCustody()`. See the [contracts](https://github.com/confluxia/confluxia-contracts/blob/main/README.md#confluxiarelayermanager) for its rules.
 
 Each operator position tracks its shares, pending exit, unlock time and freeze status. An exit request removes the whole position from usable capacity at once. The exit delay starts at seven days, longer than any job plus the dispute window. A position cannot leave while frozen, and a repeated request cannot shorten the delay.
 
@@ -50,4 +50,4 @@ Validators fetch each finished epoch's inputs from the backend and calculate the
 - Relayers get both the relay fee and subnet rewards.
 - Testnet SN727 is a development target. The mainnet subnet and validator authority are still to be decided.
 
-References: [Alpha precompile](https://www.bittensor.com/docs/guides/evm/precompiles/alpha), [chain state](https://www.bittensor.com/docs/guides/evm/read-chain-state), [validator weights](https://preview.bittensor.com/docs/tx/set-weights), [verifier inputs](../contracts/contracts/confluxia/Confluxia.sol), [fee payout](../contracts/contracts/confluxia/TAOConfluxia.sol).
+References: [Alpha precompile](https://www.bittensor.com/docs/guides/evm/precompiles/alpha), [chain state](https://www.bittensor.com/docs/guides/evm/read-chain-state), [validator weights](https://preview.bittensor.com/docs/tx/set-weights), [verifier inputs](https://github.com/confluxia/confluxia-contracts/blob/main/contracts/confluxia/Confluxia.sol), [fee payout](https://github.com/confluxia/confluxia-contracts/blob/main/contracts/confluxia/TAOConfluxia.sol).

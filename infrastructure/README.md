@@ -15,7 +15,7 @@ Docker Compose, nginx and the deploy script for the Confluxia stack. Run `docker
 | `relayer` | `apps/relayer` | Optional, profile `relayer`. The private relayer. |
 | `relay-freezer` | `apps/backend` | Optional, profile `relay-freezer`. Freezes relayers on proven misconduct. |
 
-The validator is not part of the stack. Run it separately under a process manager, as its [README](../bittensor/validator/README.md) shows. Miners stop being paid for their work when no validator has set weights for about 17 hours. See [rewards](../docs/rewards.md#weights-expire).
+The validator is not part of the stack. Run it separately under a process manager, as its [README](https://github.com/confluxia/confluxia-validator/blob/main/README.md) shows. Miners stop being paid for their work when no validator has set weights for about 17 hours. See [rewards](../docs/rewards.md#weights-expire).
 
 ## Host requirements
 
@@ -38,7 +38,7 @@ Copy [.env.example](../.env.example) to `.env` in the repository root, and do th
 | `PUBLIC_APP_URL` | `https://app.confluxia.io` | Where the landing page's **Launch app** button goes |
 | `COMPOSE_PROFILES` | empty | Optional services to run, comma separated: `relayer`, `relay-freezer` |
 
-The backend's settings are listed in its [README](../apps/backend/README.md#run-locally).
+The backend's settings are listed in its [README](https://github.com/confluxia/confluxia-backend/blob/main/README.md#run-locally).
 
 ## nginx
 
